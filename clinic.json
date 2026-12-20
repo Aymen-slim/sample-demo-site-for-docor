@@ -1,0 +1,12 @@
+{
+  "timeZone": "Africa/Tunis",
+  "stepMinutes": 30,
+  "leadMinutes": 30,
+  "bookingDays": 60,
+  "hours": {
+    "weekdays": [["09:00", "12:30"], ["14:00", "17:30"]],
+    "saturday": [["09:00", "12:30"]],
+    "sunday": []
+  },
+  "exceptions": {}
+}

@@ -1,0 +1,11 @@
+.taste-skill/
+private/
+*.sqlite*
+node_modules/
+*.log
+.env
+.env.*
+*.zip
+design/
+originals/
+nesrya-demo.mp4

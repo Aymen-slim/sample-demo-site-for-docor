@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-page="agenda">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agenda &amp; Dossiers patients | Nesrya</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F3F8FC">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="agenda.css">
+  <script defer src="agenda.js"></script>
+</head>
+<body>
+  <!-- Auth Gate -->
+  <section id="auth-gate" class="gate" aria-labelledby="gate-title">
+    <div class="gate__card">
+      <div class="gate__brand">
+        <svg aria-hidden="true" viewBox="0 0 42 42"><use href="#i-brand"/></svg>
+        <span>Nesrya</span>
+      </div>
+      <p class="eyebrow">Espace cabinet</p>
+      <h1 id="gate-title">Agenda &amp; <em>dossiers patients.</em></h1>
+      <p class="gate__lead">Gérez le calendrier, les congés, les paiements et le suivi médical depuis votre ordinateur ou téléphone.</p>
+      <form id="login-form" class="gate__form" novalidate>
+        <label for="staff-pin">Code d’accès cabinet</label>
+        <input id="staff-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required>
+        <p id="login-error" class="form-err" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary" id="login-btn">Ouvrir l’agenda</button>
+      </form>
+      <p class="gate__hint">Démo locale : code <strong>2468</strong> (configurable via <code>NESRYA_STAFF_PIN</code>).</p>
+      <a class="gate__back" href="index.html">← Retour au site public</a>
+    </div>
+  </section>
+
+  <!-- Authenticated Dashboard -->
+  <div id="dashboard" class="dash" hidden>
+    <header class="dash-nav">
+      <div class="dash-nav__inner">
+        <a class="dash-brand" href="agenda.html">
+          <svg aria-hidden="true" viewBox="0 0 42 42"><use href="#i-brand"/></svg>
+          <span>Nesrya</span>
+          <small>Agenda</small>
+        </a>
+        <div class="dash-search">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-search"/></svg>
+          <input id="search-input" type="search" placeholder="Patient, tél., code NSR…" aria-label="Rechercher">
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="btn btn--outline hide-sm" id="blocks-btn">Congés</button>
+          <button type="button" class="btn btn--primary" id="new-appt-btn" aria-label="Nouveau rendez-vous">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg>
+            <span class="hide-xs">Nouveau RDV</span>
+          </button>
+          <a class="btn btn--ghost hide-sm" href="index.html">Site</a>
+          <button type="button" class="btn btn--ghost" id="logout-btn" aria-label="Déconnexion">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-logout"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="dash-main">
+      <!-- KPI Strip -->
+      <section class="kpis" aria-label="Résumé du jour">
+        <article class="kpi">
+          <span class="kpi__label">Aujourd’hui</span>
+          <strong class="kpi__val kpi__val--accent tabular" id="kpi-today">0</strong>
+          <span class="kpi__sub" id="kpi-waitlist">0 demande(s) créneau + tôt</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi__label">À confirmer</span>
+          <strong class="kpi__val tabular" id="kpi-pending">0</strong>
+          <span class="kpi__sub">rappels en attente</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi__label">Encaissé (mois)</span>
+          <strong class="kpi__val tabular" id="kpi-rev-month">0 DT</strong>
+          <span class="kpi__sub" id="kpi-rev-total">Jour : 0 DT · Total : 0 DT</span>
+        </article>
+        <article class="kpi">
+          <span class="kpi__label">Reste à régler</span>
+          <strong class="kpi__val tabular kpi__val--warn" id="kpi-unpaid">0 DT</strong>
+          <span class="kpi__sub">impayés &amp; partiels</span>
+        </article>
+      </section>
+
+      <!-- Finance Breakdown & Quick Tools -->
+      <section class="finance-bar" aria-label="Répartition des encaissements">
+        <div class="finance-bar__items" id="method-breakdown">
+          <span>Espèces : <strong>0 DT</strong></span>
+          <span>Carte : <strong>0 DT</strong></span>
+          <span>Chèque : <strong>0 DT</strong></span>
+          <span>CNAM : <strong>0 DT</strong></span>
+        </div>
+        <div class="finance-bar__actions">
+          <button type="button" class="btn btn--outline btn--sm" id="blocks-btn-bar">Congés &amp; fermetures (<span id="blocks-count">0</span>)</button>
+          <a class="btn btn--outline btn--sm" href="/api/staff/export.csv" download="nesrya-agenda.csv">Exporter CSV</a>
+        </div>
+      </section>
+
+      <!-- Toolbar: Views & Date Nav -->
+      <section class="toolbar">
+        <div class="view-tabs" role="tablist" aria-label="Affichage">
+          <button type="button" role="tab" data-view="week" aria-selected="true">Semaine</button>
+          <button type="button" role="tab" data-view="day" aria-selected="false">Jour</button>
+          <button type="button" role="tab" data-view="month" aria-selected="false">Mois</button>
+          <button type="button" role="tab" data-view="list" aria-selected="false">Liste</button>
+          <button type="button" role="tab" data-view="patients" aria-selected="false">Patients</button>
+        </div>
+
+        <div class="date-nav" id="date-nav">
+          <button type="button" class="icon-btn" id="prev-period" aria-label="Période précédente">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-left"/></svg>
+          </button>
+          <button type="button" class="btn btn--outline btn--sm" id="today-btn">Aujourd’hui</button>
+          <span class="date-nav__label" id="period-label"></span>
+          <button type="button" class="icon-btn" id="next-period" aria-label="Période suivante">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="filters" id="filter-bar">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">Tous</button>
+        <button type="button" class="chip" data-filter="pending" aria-pressed="false">En attente</button>
+        <button type="button" class="chip" data-filter="confirmed" aria-pressed="false">Confirmés</button>
+        <button type="button" class="chip" data-filter="completed" aria-pressed="false">Terminés</button>
+        <button type="button" class="chip" data-filter="unpaid" aria-pressed="false">À régler</button>
+        <button type="button" class="chip" data-filter="waitlist" aria-pressed="false">Créneau + tôt</button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-card" hidden>
+        <h2>Aucun rendez-vous enregistré.</h2>
+        <p>Ajoutez un patient manuellement ou chargez 6 rendez-vous fictifs pour tester le calendrier (Semaine / Mois / Jour), les paiements, les constantes et l’historique médical.</p>
+        <div class="empty-card__actions">
+          <button type="button" class="btn btn--primary" id="seed-demo-btn">Charger des exemples fictifs</button>
+          <button type="button" class="btn btn--outline" id="empty-add-btn">+ Nouveau RDV</button>
+        </div>
+      </div>
+
+      <section id="workspace" class="workspace" aria-live="polite"></section>
+    </main>
+
+    <!-- Mobile Sticky Bottom Tab Bar -->
+    <nav class="mobile-bar" aria-label="Navigation mobile">
+      <button type="button" data-mview="week" class="is-active"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-cal"/></svg><span>Semaine</span></button>
+      <button type="button" data-mview="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-clock"/></svg><span>Jour</span></button>
+      <button type="button" data-mview="month"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-grid"/></svg><span>Mois</span></button>
+      <button type="button" data-mview="patients"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-users"/></svg><span>Patients</span></button>
+      <button type="button" id="m-new-btn" class="is-cta"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg><span>RDV</span></button>
+    </nav>
+  </div>
+
+  <!-- Slide-Over Patient & Appointment Sheet -->
+  <dialog id="detail-drawer" class="drawer" aria-labelledby="drawer-name">
+    <div class="drawer__head">
+      <div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge" id="drawer-status-badge"></span>
+          <span class="badge badge--tag tabular" id="drawer-ref"></span>
+        </div>
+        <h2 id="drawer-name"></h2>
+        <p class="drawer__sub">
+          <a id="drawer-tel" href="tel:"></a>
+          <span>·</span>
+          <a id="drawer-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+        </p>
+      </div>
+      <button type="button" class="icon-btn" id="drawer-close" aria-label="Fermer">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer__tabs" role="tablist">
+      <button type="button" role="tab" data-tab="visit" aria-selected="true">Rendez-vous</button>
+      <button type="button" role="tab" data-tab="payment" aria-selected="false">Paiement</button>
+      <button type="button" role="tab" data-tab="history" aria-selected="false">Dossier &amp; Dates</button>
+    </div>
+
+    <form id="detail-form" class="drawer__body" novalidate>
+      <!-- Tab 1: Visit -->
+      <div class="tab-pane" data-pane="visit">
+        <div class="status-pills" role="group" aria-label="Statut">
+          <button type="button" data-set-status="pending">En attente</button>
+          <button type="button" data-set-status="confirmed">Confirmé</button>
+          <button type="button" data-set-status="completed">Terminé</button>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="d-date">Date</label><input id="d-date" type="date" required></div>
+          <div class="field"><label for="d-time">Heure</label><input id="d-time" type="time" step="1800" required></div>
+          <div class="field"><label for="d-name">Nom du patient</label><input id="d-name" type="text" maxlength="80" required></div>
+          <div class="field"><label for="d-phone">Téléphone</label><input id="d-phone" type="tel" maxlength="28" required></div>
+        </div>
+        <div class="field">
+          <label for="d-problem">Problème / besoin décrit par le patient</label>
+          <textarea id="d-problem" rows="3" maxlength="240"></textarea>
+        </div>
+        <div class="drawer__quick">
+          <button type="button" class="btn btn--outline btn--sm" id="followup-btn">+ Planifier un suivi</button>
+          <button type="button" class="btn btn--danger btn--sm" id="delete-appt-btn">Annuler &amp; libérer</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Payment -->
+      <div class="tab-pane" data-pane="payment" hidden>
+        <div class="pay-summary" id="pay-summary"></div>
+        <div class="field-grid">
+          <div class="field"><label for="d-fee">Tarif consultation (DT)</label><input id="d-fee" type="number" min="0" max="5000" step="5"></div>
+          <div class="field"><label for="d-paid">Montant payé (DT)</label><input id="d-paid" type="number" min="0" max="5000" step="5"></div>
+          <div class="field">
+            <label for="d-pay-status">Statut du paiement</label>
+            <select id="d-pay-status">
+              <option value="unpaid">Non payé</option>
+              <option value="partial">Paiement partiel</option>
+              <option value="paid">Payé</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="d-pay-method">Mode de règlement</label>
+            <select id="d-pay-method">
+              <option value="">Non précisé</option>
+              <option value="cash">Espèces</option>
+              <option value="card">Carte bancaire</option>
+              <option value="cheque">Chèque</option>
+              <option value="cnam">Assurance / CNAM</option>
+            </select>
+          </div>
+          <div class="field"><label for="d-paid-at">Date de règlement</label><input id="d-paid-at" type="date"></div>
+        </div>
+        <div class="drawer__quick">
+          <button type="button" class="btn btn--outline btn--sm" id="mark-paid-btn">Marquer payé</button>
+          <button type="button" class="btn btn--outline btn--sm" id="print-receipt-btn">Imprimer reçu</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Medical History, Vitals & Dates -->
+      <div class="tab-pane" data-pane="history" hidden>
+        <div class="subhead">Profil médical permanent</div>
+        <div class="field-grid">
+          <div class="field"><label for="p-birth">Année de naissance</label><input id="p-birth" type="text" inputmode="numeric" maxlength="4" placeholder="ex. 1986"></div>
+          <div class="field"><label for="p-allergies">Allergies connues</label><input id="p-allergies" type="text" maxlength="600" placeholder="ex. Pénicilline, aucune…"></div>
+        </div>
+        <div class="field"><label for="p-history">Antécédents médicaux</label><textarea id="p-history" rows="2" maxlength="2000"></textarea></div>
+
+        <div class="subhead" style="margin-top:18px">Constantes &amp; consultation du jour</div>
+        <div class="field-grid field-grid--3">
+          <div class="field"><label for="d-bp">Tension (mmHg)</label><input id="d-bp" type="text" maxlength="24" placeholder="120/80"></div>
+          <div class="field"><label for="d-weight">Poids (kg)</label><input id="d-weight" type="text" maxlength="12" placeholder="68"></div>
+          <div class="field"><label for="d-temp">Temp. (°C)</label><input id="d-temp" type="text" maxlength="12" placeholder="37.0"></div>
+        </div>
+        <div class="field"><label for="d-diagnosis">Observation / Diagnostic</label><textarea id="d-diagnosis" rows="2" maxlength="1000"></textarea></div>
+        <div class="field"><label for="d-treatment">Traitement / Ordonnance</label><textarea id="d-treatment" rows="2" maxlength="1500"></textarea></div>
+        <div class="field-grid">
+          <div class="field"><label for="d-followup">Date de suivi conseillée</label><input id="d-followup" type="date"></div>
+          <div class="field"><label for="d-notes">Notes privées</label><input id="d-notes" type="text" maxlength="2000"></div>
+        </div>
+        <div class="drawer__quick">
+          <button type="button" class="btn btn--outline btn--sm" id="print-summary-btn">Imprimer fiche / ordonnance</button>
+        </div>
+
+        <div class="subhead" style="margin-top:20px">Historique des dates du patient</div>
+        <div id="patient-timeline" class="timeline"></div>
+      </div>
+
+      <p id="drawer-feedback" class="drawer__feedback" role="status" aria-live="polite" hidden></p>
+      <div class="drawer__foot">
+        <button type="submit" class="btn btn--primary" id="save-detail-btn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- New Appointment Modal -->
+  <dialog id="new-modal" class="modal" aria-labelledby="new-modal-title">
+    <div class="modal__head">
+      <h2 id="new-modal-title">Nouveau rendez-vous</h2>
+      <button type="button" class="icon-btn" id="new-close" aria-label="Fermer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    </div>
+    <form id="new-form" class="modal__body" novalidate>
+      <div class="field-grid">
+        <div class="field"><label for="n-name">Nom du patient</label><input id="n-name" type="text" maxlength="80" required></div>
+        <div class="field"><label for="n-phone">Téléphone</label><input id="n-phone" type="tel" maxlength="28" required></div>
+        <div class="field"><label for="n-date">Date</label><input id="n-date" type="date" required></div>
+        <div class="field"><label for="n-time">Heure</label><input id="n-time" type="time" step="1800" required value="09:00"></div>
+      </div>
+      <div class="field"><label for="n-problem">Problème / besoin (facultatif)</label><input id="n-problem" type="text" maxlength="240" placeholder="ex. Renouvellement, fièvre…"></div>
+      <div class="field-grid">
+        <div class="field"><label for="n-fee">Tarif (DT)</label><input id="n-fee" type="number" min="0" max="5000" step="5" value="60"></div>
+        <div class="field">
+          <label for="n-status">Statut</label>
+          <select id="n-status">
+            <option value="confirmed">Confirmé</option>
+            <option value="pending">En attente</option>
+            <option value="completed">Terminé</option>
+          </select>
+        </div>
+      </div>
+      <p id="new-error" class="form-err" role="alert" hidden></p>
+      <div class="modal__foot">
+        <button type="button" class="btn btn--outline" id="new-cancel">Annuler</button>
+        <button type="submit" class="btn btn--primary">Ajouter au calendrier</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Blocked Dates / Vacations Modal -->
+  <dialog id="blocks-modal" class="modal" aria-labelledby="blocks-modal-title">
+    <div class="modal__head">
+      <h2 id="blocks-modal-title">Congés &amp; fermetures</h2>
+      <button type="button" class="icon-btn" id="blocks-close" aria-label="Fermer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal__body">
+      <p style="font-size:13.5px;color:var(--text);margin-bottom:14px">Les jours ou demi-journées bloqués disparaissent immédiatement de la réservation en ligne.</p>
+      <form id="blocks-form" novalidate>
+        <div class="field-grid">
+          <div class="field"><label for="b-date">Date</label><input id="b-date" type="date" required></div>
+          <div class="field">
+            <label for="b-period">Période</label>
+            <select id="b-period">
+              <option value="all">Journée entière</option>
+              <option value="am">Matin uniquement</option>
+              <option value="pm">Après-midi uniquement</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="b-reason">Motif (interne)</label><input id="b-reason" type="text" maxlength="120" placeholder="ex. Congrès médical, jour férié…"></div>
+        <button type="submit" class="btn btn--primary btn--sm">Bloquer cette date</button>
+      </form>
+      <div id="blocked-list" class="blocked-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Printable Receipt / Consultation Sheet -->
+  <section id="print-receipt" class="print-only" aria-hidden="true"></section>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-brand" viewBox="0 0 42 42"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36V20a12 12 0 0 1 24 0v16"/><path d="M14.5 36V20.5a6.5 6.5 0 0 1 13 0V36" stroke="#4D9FD4" stroke-width="1.5"/><path d="M6.5 36h29" stroke-width="1.8"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6 9 12l6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H4M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.8" width="18" height="16.2" rx="3"/><path d="M7.5 2.7v4m9-4v4M3 10h18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14a5 5 0 0 1 5 6"/></symbol>
+  </svg>
+</body>
+</html>

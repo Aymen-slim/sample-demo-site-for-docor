@@ -1,0 +1,8 @@
+{
+  "name": "Nesrya",
+  "fictional": true,
+  "searches": [
+    {"query": "\"Nesrya\" \"cabinet médical\" Tunis", "result": "No results returned"},
+    {"query": "\"nesrya.tn\"", "result": "No results returned"}
+  ]
+}

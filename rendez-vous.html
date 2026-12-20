@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-page="booking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prendre rendez-vous · Dr Inès Ben Salem | Nesrya</title>
+  <meta name="description" content="Choisissez votre date et votre créneau en ligne pour demander une consultation avec le Dr Inès Ben Salem à Tunis.">
+  <meta name="theme-color" content="#FFFFFF">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="language.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="clinic-status.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header class="nav" id="header">
+    <div class="nav__bar wrap">
+      <a class="skip-link" href="#top" data-t="skip">Aller au contenu</a>
+      <a class="nav__logo" href="index.html" dir="ltr">
+        <svg aria-hidden="true" viewBox="0 0 42 42"><use href="#i-brand"/></svg>
+        <span>Nesrya</span>
+      </a>
+      <nav class="nav__links" aria-label="Navigation principale" data-label="navigation">
+        <a class="nav__link" href="index.html" data-t="navHome">Accueil</a>
+        <a class="nav__link" href="cabinet.html" data-t="navCabinet">Le cabinet</a>
+        <a class="nav__link" href="rendez-vous.html" aria-current="page" data-t="navBooking">Rendez-vous</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="nav__phone tabular" href="tel:+21671000000">+216 71 000 000</a>
+        <div class="language-nav">
+          <button type="button" id="language" class="lang-picker" aria-expanded="false" aria-controls="language-list">
+            <span class="sr-only" data-t="language">Choisir la langue</span>
+            <span id="current-lang">FR</span>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-down"/></svg>
+          </button>
+          <div id="language-list" hidden>
+            <button type="button" lang="fr" dir="ltr" value="fr" aria-pressed="true">Français</button>
+            <button type="button" lang="ar" dir="rtl" value="ar" aria-pressed="false">العربية</button>
+            <button type="button" lang="en" dir="ltr" value="en" aria-pressed="false">English</button>
+          </div>
+        </div>
+        <a class="btn btn--primary nav-book" href="#booking-studio">
+          <span class="full-label" data-t="appointment">Prendre rendez-vous</span>
+          <span class="short-label" data-t="short">RDV</span>
+          <svg class="icon forward" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+        </a>
+        <button type="button" class="icon-btn nav__toggle" data-dialog="mobile-menu" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menu" data-label="menu">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nav__progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="top" tabindex="-1">
+    <section class="page-head hero" data-enter aria-labelledby="booking-title">
+      <div class="wrap">
+        <p class="eyebrow" data-t="bookEyebrow">Rendez-vous</p>
+        <div class="page-head__row">
+          <h1 id="booking-title">
+            <span class="line-mask"><span data-t="bookTitle">Réserver une</span></span><br>
+            <span class="line-mask"><em data-t="bookTitleEm">consultation.</em></span>
+          </h1>
+          <div class="page-head__aside">
+            <p class="page-head__meta tabular" id="tunis-clock">Heure locale de Tunis</p>
+            <p class="page-head__meta" style="margin-top:4px" data-t="bookMeta">Simple et rapide · Confirmation par téléphone</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="booking-studio" class="booking-section" aria-label="Formulaire de rendez-vous">
+      <div class="wrap booking-layout">
+        <div class="booking-panel">
+          <!-- Retrouver / modifier un rendez-vous par code + téléphone -->
+          <details class="lookup-box" id="lookup-box">
+            <summary>
+              <span data-t="lookupTitle">Déjà réservé ? Retrouver ou modifier ma demande</span>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-down"/></svg>
+            </summary>
+            <form class="lookup-form" id="lookup-form" novalidate>
+              <div>
+                <label for="lookup-code" data-t="lookupCodeLabel">Code de réservation</label>
+                <input id="lookup-code" type="text" placeholder="NSR-4821" autocomplete="off" dir="ltr" required>
+              </div>
+              <div>
+                <label for="lookup-phone" data-t="number">Téléphone</label>
+                <input id="lookup-phone" type="tel" placeholder="+216 00 000 000" dir="ltr" required>
+              </div>
+              <button type="submit" class="btn btn--primary" data-t="lookupSubmit">Retrouver</button>
+              <p class="lookup-err" id="lookup-error" role="alert" hidden></p>
+            </form>
+          </details>
+
+          <noscript>Activez JavaScript pour accéder aux créneaux de consultation.</noscript>
+          <div id="booking-error" role="alert" hidden>
+            <span></span>
+            <button id="retry" type="button" data-t="retry">Réessayer</button>
+          </div>
+
+          <form id="booking-form" action="/api/appointments" method="post" novalidate>
+            <!-- Step 01: Quick 7-Day Strip + Inline Calendar & Time Slots -->
+            <div class="step-block">
+              <div class="step-head">
+                <h2><span class="idx">01</span><span data-t="step2Label">Date et créneau</span></h2>
+                <span class="step-head__note" data-t="step2Note">Créneaux de 30 min · heure de Tunis</span>
+              </div>
+
+              <!-- 7-day quick availability bar -->
+              <div class="day-strip" id="day-strip" role="group" aria-label="Prochains jours disponibles"></div>
+
+              <div class="inline-calendar" id="inline-calendar">
+                <div class="cal-pane">
+                  <div class="cal-nav">
+                    <h3 id="month" aria-live="polite"></h3>
+                    <div class="cal-arrows">
+                      <button type="button" id="earlier" aria-label="Mois précédent" data-label="earlier" disabled>
+                        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+                      </button>
+                      <button type="button" id="later" aria-label="Mois suivant" data-label="later" disabled>
+                        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="slot-week" aria-hidden="true"></div>
+                  <div class="slot-dates" role="group" aria-labelledby="month"></div>
+                </div>
+
+                <div class="times-pane">
+                  <div class="times-head">
+                    <h3 class="cal-selected" id="selected-date" aria-live="polite"></h3>
+                    <div class="period-filter" role="group" aria-label="Filtrer par période">
+                      <button type="button" data-period="all" aria-pressed="true" data-t="periodAll">Tout</button>
+                      <button type="button" data-period="am" aria-pressed="false" data-t="am">Matin</button>
+                      <button type="button" data-period="pm" aria-pressed="false" data-t="pm">Après-midi</button>
+                    </div>
+                  </div>
+                  <div class="hours-list" role="group" aria-labelledby="selected-date"></div>
+                </div>
+              </div>
+
+              <input type="hidden" id="date" name="date">
+              <input type="hidden" id="time" name="time">
+              <p class="field__error" id="date-error" hidden></p>
+              <p class="field__error" id="time-error" hidden></p>
+
+              <button type="button" id="first-slot" class="first-slot" disabled>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-clock"/></svg>
+                <span data-t="looking">Recherche des créneaux…</span>
+                <svg class="icon forward" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+              </button>
+            </div>
+
+            <!-- Step 02: Contact Details + Optional Problem & Preferences -->
+            <div class="step-block">
+              <div class="step-head">
+                <h2><span class="idx">02</span><span data-t="step3Label">Vos coordonnées</span></h2>
+                <span class="step-head__note" data-t="step3Note">Confirmation par téléphone ou WhatsApp</span>
+              </div>
+              <div class="form-fields">
+                <div class="field">
+                  <label for="name" data-t="name">Nom complet</label>
+                  <input id="name" name="name" type="text" dir="auto" autocomplete="name" maxlength="80" placeholder="ex. Nadia Mansouri" data-placeholder="namePlaceholder" required aria-describedby="name-error">
+                  <p class="field__error" id="name-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="phone" data-t="number">Téléphone</label>
+                  <input id="phone" name="phone" type="tel" dir="ltr" inputmode="tel" maxlength="28" autocomplete="tel" placeholder="+216 00 000 000" data-placeholder="phonePlaceholder" required aria-describedby="phone-error">
+                  <p class="field__error" id="phone-error" hidden></p>
+                </div>
+                <div class="field field--full">
+                  <label for="problem" data-t="problemLabel">Décrivez brièvement votre besoin (facultatif)</label>
+                  <textarea id="problem" name="problem" rows="2" maxlength="240" dir="auto" placeholder="ex. Fatigue, mal de gorge, renouvellement d’ordonnance…" data-placeholder="problemPlaceholder"></textarea>
+                </div>
+                <div class="check-opts">
+                  <label class="check-opt">
+                    <input type="checkbox" id="first-visit" name="first_visit">
+                    <span data-t="optFirstVisit">Première visite au cabinet</span>
+                  </label>
+                  <label class="check-opt">
+                    <input type="checkbox" id="prefer-earlier" name="prefer_earlier">
+                    <span data-t="optPreferEarlier">Prévenez-moi si un créneau plus tôt se libère</span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" id="submit" class="btn btn--primary" disabled>
+                <span data-t="send">Confirmer ma demande</span>
+                <svg class="icon forward" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg>
+              </button>
+              <button type="button" id="stop-edit" data-t="discard" hidden>Garder ma demande initiale</button>
+              <p class="form-footnote">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-lock"/></svg>
+                <span data-t="demo">Aucun paiement en ligne · Démo locale : utilisez des coordonnées fictives.</span>
+              </p>
+            </div>
+          </form>
+
+          <!-- Patient Personal Calendar Receipt -->
+          <div id="receipt" hidden>
+            <div>
+              <div class="receipt-badges">
+                <span class="receipt-badge" id="receipt-badge">En attente de rappel</span>
+                <span class="receipt-ref" id="receipt-ref">#NSR-0000</span>
+              </div>
+              <div class="confirmation">
+                <svg class="icon confirmed-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-done"/></svg>
+                <h2 id="receipt-title" tabindex="-1"></h2>
+              </div>
+              <p id="receipt-text"></p>
+            </div>
+
+            <div class="patient-cal-card">
+              <div class="patient-cal-card__mini">
+                <div class="mini-cal-head" id="receipt-month"></div>
+                <div class="mini-cal-week" aria-hidden="true"></div>
+                <div class="mini-cal-grid" id="receipt-grid"></div>
+              </div>
+              <div class="patient-cal-card__info">
+                <p class="patient-cal-card__eyebrow" data-t="yourApptLabel">Votre rendez-vous</p>
+                <p id="receipt-date" class="patient-cal-card__date"></p>
+                <span class="patient-cal-card__countdown" id="receipt-countdown"></span>
+                <dl class="patient-cal-card__meta">
+                  <div>
+                    <dt data-t="patientNameLabel">Patient</dt>
+                    <dd id="receipt-patient">—</dd>
+                  </div>
+                  <div>
+                    <dt data-t="patientProblemLabel">Besoin / Note</dt>
+                    <dd id="receipt-problem">—</dd>
+                  </div>
+                  <div>
+                    <dt data-t="sumLocation">Adresse</dt>
+                    <dd data-t="addressShort">14 Rue du Lac Windermere, Tunis</dd>
+                  </div>
+                  <div>
+                    <dt data-t="feeLabel">Tarif indicatif</dt>
+                    <dd class="tabular" data-t="feeValue">60 DT · Au cabinet</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div class="receipt-controls">
+              <button type="button" id="download-ics" class="btn btn--outline">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-download"/></svg>
+                <span data-t="addCalendar">Calendrier (.ics)</span>
+              </button>
+              <a id="receipt-gcal" class="btn btn--outline" href="#" target="_blank" rel="noopener noreferrer">
+                <span data-t="addGcal">Google Agenda ↗</span>
+              </a>
+              <a id="receipt-wa" class="btn btn--soft" href="https://wa.me/21698000000" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-whatsapp"/></svg>
+                <span data-t="waConfirmBtn">WhatsApp</span>
+              </a>
+              <button type="button" id="modify" class="btn btn--primary" data-t="modify">Modifier</button>
+              <button type="button" id="cancel" data-dialog="cancel-dialog" data-t="cancel">Annuler ma demande</button>
+            </div>
+            <p class="receipt-staff-note">
+              <span data-t="staffAgendaHint">Vous gérez le cabinet ?</span>
+              <a class="text-link" href="agenda.html" data-t="staffAgendaLink">Ouvrir l’agenda complet (patients, paiements &amp; dossiers) →</a>
+            </p>
+          </div>
+
+          <div id="form-status" role="status" aria-live="polite" class="sr-only"></div>
+        </div>
+
+        <!-- Sticky Summary Card -->
+        <aside class="summary-card" aria-label="Récapitulatif de la demande">
+          <div class="summary-doc">
+            <img src="web/02-portrait-192.webp" width="192" height="240" alt="Dr Inès Ben Salem" data-alt="docName">
+            <div>
+              <h3 data-t="docName">Dr Inès Ben Salem</h3>
+              <p data-t="docRole">Médecin généraliste</p>
+            </div>
+          </div>
+          <dl class="summary-ledger">
+            <div><dt data-t="sumDate">Date</dt><dd id="summary-date" data-t="summaryDash">À choisir</dd></div>
+            <div><dt data-t="sumTime">Heure</dt><dd id="summary-time" data-t="summaryDash">À choisir</dd></div>
+            <div><dt data-t="sumDuration">Durée</dt><dd data-t="dur30">30 minutes</dd></div>
+            <div><dt data-t="feeLabel">Tarif</dt><dd class="tabular" data-t="feeValue">60 DT · Au cabinet</dd></div>
+          </dl>
+          <div class="summary-checklist">
+            <h4 data-t="prepTitle">À apporter</h4>
+            <ul>
+              <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg><span data-t="prepItem1">Vos ordonnances en cours, si vous en avez</span></li>
+              <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg><span data-t="prepItem2">Vos derniers résultats d’analyses ou d’examens</span></li>
+              <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-check"/></svg><span data-t="prepItem3">Espèces, carte ou chèque (paiement après visite)</span></li>
+            </ul>
+          </div>
+          <div class="summary-call">
+            <p class="summary-call__label" data-t="callAltTitle">Préférez-vous appeler ?</p>
+            <a class="summary-call__number" href="tel:+21671000000">+216 71 000 000</a>
+            <p class="summary-call__addr" data-t="addressShort">14 Rue du Lac Windermere, Tunis</p>
+            <a class="text-link" href="cabinet.html#carte"><span data-t="viewMapLink">Voir la carte d’accès</span><svg class="icon forward" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-right"/></svg></a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:24px" aria-labelledby="booking-faq-title">
+      <div class="wrap faq__grid faq__grid--stacked">
+        <p class="eyebrow" id="booking-faq-title" data-t="faqEyebrow">Questions fréquentes</p>
+        <div class="accordion">
+          <details>
+            <summary><span data-t="how">Comment se déroule la confirmation ?</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+            <div><p data-t="howA">Indiquez votre nom et votre numéro de téléphone, puis choisissez une date et une heure disponibles. Vous obtenez immédiatement un code de suivi (#NSR-XXXX) pendant que le cabinet vous rappelle.</p></div>
+          </details>
+          <details>
+            <summary><span data-t="change">Puis-je modifier ou annuler mon créneau ?</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+            <div><p data-t="changeA">Oui. Tant que le cabinet n’a pas confirmé le rendez-vous, vous pouvez modifier ou annuler depuis cette page — même sur un autre appareil grâce à votre code de réservation et votre téléphone.</p></div>
+          </details>
+          <details>
+            <summary><span data-t="urgent">En cas de symptôme urgent ?</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+            <div><p data-t="urgentA">Les demandes en ligne concernent uniquement les soins non urgents. En cas de douleur thoracique, gêne respiratoire ou urgence vitale, appelez immédiatement le SAMU au 190.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__main">
+        <div>
+          <a class="nav__logo" href="index.html" dir="ltr"><svg aria-hidden="true" viewBox="0 0 42 42"><use href="#i-brand"/></svg><span>Nesrya</span></a>
+          <p class="footer__tagline" data-t="footerTagline">Médecine de famille &amp; prévention aux Berges du Lac 1, Tunis.</p>
+        </div>
+        <nav class="footer__nav" aria-label="Navigation secondaire" data-label="secondaryNavigation">
+          <a href="index.html" data-t="navHome">Accueil</a>
+          <a href="cabinet.html" data-t="navCabinet">Le cabinet</a>
+          <a href="rendez-vous.html" data-t="navBooking">Rendez-vous</a>
+          <a href="agenda.html" data-t="navAgenda">Espace médecin</a>
+        </nav>
+        <div class="footer__contact">
+          <a href="tel:+21671000000"><bdi>+216 71 000 000</bdi></a>
+          <span data-t="addressShort">14 Rue du Lac Windermere, Tunis</span>
+          <a href="mailto:bonjour@nesrya-demo.tn"><bdi>bonjour@nesrya-demo.tn</bdi></a>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span><span dir="ltr">© <span id="year">2026</span> Nesrya</span> · <span data-t="legalNote">Cabinet fictif de démonstration</span></span>
+        <div class="footer__legal-links">
+          <button type="button" data-dialog="privacy" data-t="privacy">Confidentialité</button>
+          <a class="footer__up" href="#top"><span data-t="up">Haut de page</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-up"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <a class="wa-float" id="wa-bubble" href="https://wa.me/21698000000?text=Bonjour%20Cabinet%20Nesrya%2C%20je%20souhaite%20un%20renseignement." target="_blank" rel="noopener noreferrer" aria-label="Envoyer un message WhatsApp" data-label="waAria">
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-whatsapp"/></svg>
+    <span class="wa-float__label" data-t="waBubble">WhatsApp</span>
+  </a>
+
+  <dialog id="mobile-menu" aria-label="Menu" data-label="menu">
+    <div class="menu-bar">
+      <a class="nav__logo" href="index.html" dir="ltr"><svg aria-hidden="true" viewBox="0 0 42 42"><use href="#i-brand"/></svg><span>Nesrya</span></a>
+      <button type="button" class="icon-btn close" data-close data-label="close" aria-label="Fermer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    </div>
+    <nav aria-label="Navigation principale" data-label="navigation">
+      <a class="nav__link" href="index.html" data-t="navHome">Accueil</a>
+      <a class="nav__link" href="cabinet.html" data-t="navCabinet">Le cabinet</a>
+      <a class="nav__link" href="rendez-vous.html" aria-current="page" data-t="navBooking">Rendez-vous</a>
+      <a class="nav__link" href="agenda.html" data-t="navAgenda">Espace médecin</a>
+    </nav>
+    <a class="mobile-menu__phone" href="tel:+21671000000"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-phone"/></svg><bdi>+216 71 000 000</bdi></a>
+  </dialog>
+
+  <dialog id="cancel-dialog" class="pop" aria-labelledby="cancel-title">
+    <button type="button" class="icon-btn close" data-close data-label="close" aria-label="Fermer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    <p class="pop__meta">Nesrya</p>
+    <h2 id="cancel-title" data-t="cancelTitle">Annuler cette demande ?</h2>
+    <p data-t="cancelText">Le créneau sera libéré et vos coordonnées seront supprimées de cette demande.</p>
+    <div class="pop-actions">
+      <button class="btn btn--outline" type="button" data-close data-t="keep" autofocus>Conserver</button>
+      <button class="btn btn--primary" type="button" id="confirm-cancel" data-t="release">Oui, annuler</button>
+    </div>
+  </dialog>
+
+  <dialog id="privacy" class="pop" aria-labelledby="privacy-title">
+    <button type="button" class="icon-btn close" data-close data-label="close" aria-label="Fermer"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    <p class="pop__meta">Nesrya</p>
+    <h2 id="privacy-title" data-t="privacy">Confidentialité</h2>
+    <p data-t="privacyIntro">Nesrya est un cabinet fictif créé pour la démonstration. Le nom, l’adresse, les numéros, le parcours et les images générées par IA sont des exemples. N’utilisez pas de données réelles.</p>
+    <p data-t="privacyData">Le serveur local enregistre votre nom, téléphone, date, heure et note facultative sur cet ordinateur. Les autres visiteurs ne peuvent jamais consulter vos informations.</p>
+    <p data-t="privacyManage">L’espace médecin (agenda, paiements et dossiers médicaux) est protégé par un code d’accès. Votre code personnel (#NSR-XXXX) associé à votre téléphone permet de retrouver votre demande.</p>
+  </dialog>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-brand" viewBox="0 0 42 42"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36V20a12 12 0 0 1 24 0v16"/><path d="M14.5 36V20.5a6.5 6.5 0 0 1 13 0V36" stroke="#4D9FD4" stroke-width="1.5"/><path d="M6.5 36h29" stroke-width="1.8"/></g></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M12 6.6V12l3.8 2.1"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M20.5 11.7a8.6 8.6 0 0 1-12.7 7.6L3 20.5l1.3-4.6A8.6 8.6 0 1 1 20.5 11.7Z"/><path d="M9.3 8.8c.2-.4.5-.4.8-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.2.1.4.3.4.5v.5c0 .4-.3.9-.8 1.1-.5.2-1.4.3-2.6-.2-1.5-.6-3-2-3.8-3.4-.6-1.1-.7-2.2-.2-3Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5V17"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12 3.3 3.3L17 9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7.5h18M3 16.5h18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+</body>
+</html>
